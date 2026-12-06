@@ -2,39 +2,257 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[romanian]{babel}
-\usepackage{hyperref}
-\usepackage{listings}
-
-\title{Rezolvarea și generarea automată a jocurilor de tip Sudoku}
-\author{NUME PRENUME \\ Informatică, anul 2, UTCN Baia Mare}
-\date{\today}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,enumitem,hyperref,listings,xcolor,fancyhdr}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\lstset{language=Java,basicstyle=\ttfamily\footnotesize,numbers=left,numberstyle=\tiny,
+  frame=single,breaklines=true,keywordstyle=\bfseries,commentstyle=\itshape\color{gray},
+  showstringspaces=false,xleftmargin=1.5em}
+\pagestyle{fancy}\fancyhf{}
+\lhead{Caiet de practică de specialitate}\rhead{Nume Prenume · versiunea S1-E5}\cfoot{\thepage}
+\newcommand{\etapa}[1]{\par\noindent{\small\textit{etapa #1}}\par\medskip}
 
 \begin{document}
-\maketitle
-\tableofcontents
+\begin{titlepage}\centering
+{\large UNIVERSITATEA TEHNICĂ DIN CLUJ-NAPOCA\\ Centrul Universitar Nord din Baia Mare\\
+Facultatea de Științe\\ Departamentul de Matematică și Informatică\par}
+\vspace{2cm}{\Large\bfseries CAIET DE PRACTICĂ DE SPECIALITATE\par}\vspace{1cm}
+{\LARGE Rezolvarea și generarea automată a jocurilor de tip Sudoku\par}
+\vspace{1cm}Informatică, anul II\vfill
+\begin{tabular}{rl}
+STUDENT & Nume Prenume\\
+TRASEUL & a) în departament\\
+COORDONATOR & conf. univ. dr. Cosmin Nicolae Sabo\\
+VERSIUNEA & S1-E5
+\end{tabular}\vfill Baia Mare
+\end{titlepage}
+
+\tableofcontents\newpage
+
+\section*{Declarație}
+\addcontentsline{toc}{section}{Declarație}
+Declar că acest caiet de practică și rezultatele prezentate sunt realizate de mine, sub coordonarea conf. univ. dr. Cosmin Nicolae Sabo, că toate sursele utilizate sunt citate și că am declarat mai jos instrumentele de asistență utilizate.
+
+\medskip\noindent\textbf{Originea temei.} Tema este tema nr. <\dots> din lista temelor de practică / tema propusă de mine și validată de coordonator.
+
+\medskip\noindent\textbf{Instrumente de asistență} (inclusiv cele bazate pe inteligență artificială), pentru ce le-am utilizat și cum am verificat rezultatul:
+\begin{itemize}
+\item Claude (Anthropic): ajutor la structurarea implementării, la scrierea codului interfeței web și a scriptului de testare, precum și la redactarea unor părți din caiet. Rezultatul a fost verificat rulând testele din \texttt{teste/run-tests.js}, testând manual interfața în browser și recitind textul față de sursele bibliografice.
+\end{itemize}
 
 \section{Introducere}
-Scopul proiectului și motivația alegerii temei. Regulile jocului Sudoku.
+\etapa{S1-E1}
+\subsection{Problema}
+Sudoku este un joc de logică în care o grilă $9\times9$ trebuie completată cu cifre de la 1 la 9, astfel încât nicio cifră să nu se repete pe același rând, pe aceeași coloană sau în același bloc $3\times3$. Un puzzle bine format are o singură soluție. Problema abordată are două fețe: \emph{rezolvarea} automată a unei grile date și \emph{generarea} automată de grile noi, cu soluție unică și grad de dificultate controlat.
 
-\section{Reprezentarea problemei}
-Grila ca vector de 81 de valori (0 = celulă goală) și verificarea restricțiilor pe rând, coloană și bloc $3\times3$.
+Aplicația este utilă celor care vor să exerseze logica fără a depinde de puzzle-uri gata făcute și, didactic, ilustrează algoritmi de căutare și satisfacere a constrângerilor.
 
-\section{Algoritmi}
-\subsection{Solver}
-Backtracking cu euristica celulei cu cele mai puține variante (MRV).
-\subsection{Generator}
-Completarea unei grile prin backtracking randomizat, apoi eliminarea de celule cu verificarea soluției unice.
+\subsection{Obiectivele}
+\begin{enumerate}
+\item Documentarea metodelor de rezolvare și generare a Sudoku-ului.
+\item Implementarea unui solver capabil să găsească o soluție și să verifice unicitatea ei.
+\item Implementarea unui generator de grile cu soluție unică, pe trei niveluri de dificultate.
+\item Realizarea unei aplicații web în care utilizatorul poate juca, verifica mutările și cere indicii.
+\item Testarea corectitudinii și măsurarea timpilor de execuție.
+\end{enumerate}
+\noindent\textbf{Ideea principală.} Un program care generează puzzle-uri Sudoku cu soluție unică și le rezolvă, oferit printr-o interfață web simplă.
 
-\section{Implementare}
-Structura depozitului (\texttt{site/}, \texttt{teste/}, \texttt{caiet/}), nucleul \texttt{sudoku-core.js} și interfața web.
+\section{Documentarea}
+\subsection{Stadiul actual al domeniului}
+Jocul de Sudoku standard constă într-o grilă de dimensiune $9\times 9$, împărțită în 9 sub-grile (regiuni sau blocuri) de dimensiune $3\times 3$. Obiectivul jocului este completarea celulelor libere cu cifre de la 1 la 9, astfel încât fiecare linie, fiecare coloană și fiecare sub-grilă $3\times 3$ să conțină fiecare cifră o singură dată.
 
-\section{Date de test și rezultate}
-Descrierea fișierului \texttt{teste/date-test.json}: puzzle-uri ușoare, medii și grele, grilă deja rezolvată, grilă fără soluție, grilă goală. Rezultatele rulării \texttt{node teste/run-tests.js}.
+Din punct de vedere matematic și algoritmic, Sudoku este o problemă clasică de satisfacere a constrângerilor (Constraint Satisfaction Problem -- CSP) \cite{russell}. În forma sa generalizată pe o grilă de dimensiune $n^2\times n^2$, problema a fost demonstrată ca fiind NP-completă \cite{yato}. Pentru grila clasică $9\times 9$, numărul total de configurații complete valide a fost determinat în 2005 de Bertram Felgenhauer și Frazer Jarvis ca fiind $6.670.903.752.021.072.936.960\approx 6{,}67\times 10^{21}$ \cite{felgenhauer}. De asemenea, Gary McGuire și colaboratorii săi au demonstrat că numărul minim de indicii necesare pentru ca o grilă să admită o soluție unică este 17 \cite{mcguire}.
+
+Metodele de rezolvare și generare automată se împart în următoarele direcții:
+\begin{itemize}
+\item \textbf{Căutarea cu revenire (Backtracking / DFS):} parcurge celulele libere și testează secvențial valorile valide din $\{1,\dots,9\}$; dacă o celulă nu mai are nicio valoare validă, algoritmul revine la celula anterioară.
+\item \textbf{Propagarea constrângerilor și euristici CSP:} reduc domeniile de valori înainte de ramificare \cite{norvig}. Se folosesc euristici precum Minimum Remaining Values (MRV -- alegerea celulei cu cei mai puțini candidați) și reguli logice (Naked Singles, Hidden Singles).
+\item \textbf{Algoritmul X și Dancing Links (DLX):} formulat de Knuth \cite{knuth}, transformă Sudoku într-o problemă de acoperire exactă pe o matrice binară cu 729 de linii și 324 de coloane (poziție, linie, coloană, regiune). Este una dintre cele mai rapide metode pentru verificarea unicității.
+\item \textbf{Algoritmi de generare:} se construiește mai întâi o grilă completă validă (rezolvare cu selecție randomizată a candidaților), apoi se elimină controlat valori (\emph{digging holes}): după fiecare eliminare se numără soluțiile, iar dacă grila admite mai mult de una, valoarea este restaurată. Numărul de celule rămase determină dificultatea.
+\end{itemize}
+
+\subsection{Surse de documentare}
+Documentarea se bazează pe: articole științifice și combinatorică (Knuth \cite{knuth}, Felgenhauer și Jarvis \cite{felgenhauer}, Yato și Seta \cite{yato}, McGuire et al. \cite{mcguire}); literatură de inteligență artificială (Russell și Norvig \cite{russell}, pentru CSP, backtracking și MRV); studii de caz practice (articolul lui Peter Norvig despre propagarea constrângerilor în Sudoku \cite{norvig}).
+
+\subsection{Planul individual de lucru}
+\begin{enumerate}
+\item \textbf{Etapa 1 (S1-E1) -- Definirea temei:} configurarea depozitului Git, inițializarea caietului, stabilirea scopului și a obiectivelor.
+\item \textbf{Etapa 2 (S1-E2) -- Documentarea:} studiul algoritmilor existenți, selectarea surselor, planul de lucru.
+\item \textbf{Etapa 3 (S1-E3) -- Analiza și proiectarea:} cerințe, limbaj și tehnologii, arhitectură, structuri de date.
+\item \textbf{Etapa 4 (S1-E4) -- Realizarea:} validator, solver, generator și interfața pentru joc.
+\item \textbf{Etapa 5 (S1-E5) -- Integrarea și testarea:} nucleu comun folosit de interfață și teste, date de test, măsurarea timpilor, structura caietului.
+\end{enumerate}
+
+\section{Analiza problemei}
+\etapa{S1-E3}
+\subsection{Cerințe funcționale}
+\begin{description}[leftmargin=2cm,style=nextline]
+\item[CF1] Aplicația generează o grilă cu soluție unică la alegerea nivelului (ușor, mediu, greu).
+\item[CF2] Aplicația rezolvă orice grilă validă și raportează dacă nu există soluție sau există mai multe.
+\item[CF3] Utilizatorul poate introduce și șterge cifre în celulele care nu sunt date.
+\item[CF4] Aplicația evidențiază conflictele (aceeași cifră pe rând, coloană sau bloc).
+\item[CF5] Utilizatorul poate verifica mutările față de soluție și poate cere un indiciu.
+\item[CF6] Utilizatorul poate cere rezolvarea completă a grilei curente.
+\end{description}
+\subsection{Cerințe nefuncționale}
+\begin{description}[leftmargin=2cm,style=nextline]
+\item[CN1] Generarea și rezolvarea durează sub o secundă pe un calculator obișnuit.
+\item[CN2] Aplicația rulează în browser, fără instalare și fără server.
+\item[CN3] Interfața este utilizabilă pe ecran de telefon și de la tastatură.
+\item[CN4] Codul de bază este separat de interfață, pentru a putea fi testat automat.
+\end{description}
+\subsection{Date, constrângeri și criterii de evaluare}
+Datele de intrare sunt grile de 81 de valori (0 pentru celula goală). Constrângerile sunt cele trei restricții de unicitate (rând, coloană, bloc). Soluția se evaluează după: corectitudinea soluțiilor găsite, unicitatea soluției grilelor generate, comportamentul pe cazuri-limită (fără soluție, soluții multiple, grilă deja rezolvată) și timpii de execuție.
+
+\section{Proiectarea soluției}
+\etapa{S1-E3}
+\subsection{Alegerea tehnologiilor}
+Am ales JavaScript, rulat în browser pentru interfață și în Node.js pentru teste. Alegerea permite ca aceeași implementare a algoritmilor să fie folosită în ambele locuri și ca aplicația să poată fi publicată ca site static.
+
+\subsection{Structuri de date}
+Grila este un vector de 81 de numere întregi, indexat rând cu rând (celula de pe rândul $r$ și coloana $c$ are indexul $9r+c$); 0 înseamnă celulă goală. Pentru valorile deja folosite în vecinii unei celule se folosește o mască de biți, în care bitul $v$ este setat dacă valoarea $v$ apare pe rând, coloană sau bloc.
+
+\subsection{Arhitectura}
+Aplicația are trei straturi:
+\begin{itemize}
+\item \textbf{Nucleul} (\texttt{sudoku-core.js}): calculul valorilor posibile, solverul și generatorul. Nu depinde de browser.
+\item \textbf{Interfața} (\texttt{index.html}, \texttt{style.css}, \texttt{script.js}): afișarea grilei, intrarea de la utilizator, verificare, indicii.
+\item \textbf{Testele} (\texttt{teste/}): date de test și scripturi care folosesc doar nucleul.
+\end{itemize}
+
+\subsection{Algoritmii și justificarea alegerii}
+\paragraph{Solverul} folosește backtracking cu euristica MRV: la fiecare pas se alege celula goală cu cei mai puțini candidați. O celulă fără candidați închide ramura imediat, iar o celulă cu un singur candidat se completează fără ramificare. Solverul poate număra soluțiile până la o limită, ceea ce permite verificarea unicității cu limita 2. Am preferat această variantă față de DLX deoarece este mai simplă, suficient de rapidă pentru grile $9\times9$ și ușor de explicat.
+
+\paragraph{Generatorul} are două faze: (1) completarea unei grile goale cu solverul, cu ordinea candidaților amestecată aleatoriu; (2) parcurgerea celulelor în ordine aleatoare și eliminarea fiecăreia, cu restaurare dacă numărul soluțiilor devine mai mare decât 1. Procesul se oprește la numărul de indicii dorit: 42 (ușor), 34 (mediu), 27 (greu). Dificultatea este deci stabilită după numărul de indicii, nu după tehnicile necesare rezolvării.
+
+\section{Realizarea}
+\etapa{S1-E4, S1-E5}
+Codul complet se află în depozit; în continuare sunt prezentate părțile care merită explicate.
+
+\subsection{Structura depozitului}
+\begin{lstlisting}[language={},numbers=none]
+site/    index.html, style.css, script.js, sudoku-core.js
+teste/   date-test.json, run-tests.js, benchmark.js
+caiet/   main.tex
+\end{lstlisting}
+
+\subsection{Valorile posibile ale unei celule}
+Funcția \texttt{opts} adună într-o mască de biți valorile din rândul, coloana și blocul celulei și întoarce valorile rămase libere.
+\begin{lstlisting}
+function opts(g, i) {
+  const r = (i / 9) | 0, c = i % 9;
+  let m = 0;
+  for (let k = 0; k < 9; k++) { m |= 1 << g[r*9+k]; m |= 1 << g[k*9+c]; }
+  const br = r - (r % 3), bc = c - (c % 3);
+  for (let a = 0; a < 3; a++)
+    for (let b = 0; b < 3; b++) m |= 1 << g[(br+a)*9 + bc+b];
+  const o = [];
+  for (let v = 1; v <= 9; v++) if (!((m >> v) & 1)) o.push(v);
+  return o;
+}
+\end{lstlisting}
+
+\subsection{Solverul}
+Funcția \texttt{count} numără soluțiile (maxim \texttt{lim}) prin backtracking cu MRV. Cu \texttt{lim = 1} găsește o soluție, iar cu \texttt{lim = 2} verifică unicitatea.
+\begin{lstlisting}
+function count(g, lim, rnd, out) {
+  let n = 0;
+  (function rec() {
+    if (n >= lim) return;
+    let bi = -1, bo = null;
+    for (let i = 0; i < 81; i++) if (!g[i]) {          // MRV
+      const o = opts(g, i);
+      if (!bo || o.length < bo.length) { bi = i; bo = o; if (o.length < 2) break; }
+    }
+    if (bi < 0) { n++; if (out && n === 1) out.push(...g); return; }
+    if (rnd) shuffle(bo);
+    for (const v of bo) { g[bi] = v; rec(); if (n >= lim) break; }
+    g[bi] = 0;                                          // revenire
+  })();
+  return n;
+}
+\end{lstlisting}
+
+\subsection{Generatorul}
+\begin{lstlisting}
+function generate(clues) {
+  const sol = [];
+  count(Array(81).fill(0), 1, true, sol);     // grila completa, aleatoare
+  const p = sol.slice();
+  let left = 81;
+  for (const i of shuffle([...Array(81).keys()])) {
+    if (left <= clues) break;
+    const b = p[i]; p[i] = 0;
+    if (count(p.slice(), 2) !== 1) p[i] = b;   // pastreaza unicitatea
+    else left--;
+  }
+  return { p, sol };
+}
+\end{lstlisting}
+
+\subsection{Interfața}
+Interfața afișează grila ca 81 de butoane. Valorile introduse se completează de la tastatură sau din panoul de cifre, iar săgețile mută selecția. Conflictele se calculează la fiecare redesenare și celulele implicate se colorează în roșu. Butonul „Verifică” compară valorile utilizatorului cu soluția generată, „Indiciu” completează o celulă, iar „Rezolvă” apelează solverul pe cifrele date. Interfața se adaptează la ecranul telefonului și la tema luminoasă sau întunecată a sistemului.
+
+\subsection{Integrarea (etapa S1-E5)}
+Solverul și generatorul au fost mutați din interfață în \texttt{sudoku-core.js}, scris astfel încât să funcționeze atât în browser (\texttt{window.SudokuCore}), cât și în Node.js (\texttt{require}). Interfața și testele folosesc acum exact aceeași implementare, deci rezultatele testelor sunt valabile și pentru aplicația reală.
+
+\section{Testarea și evaluarea}
+\etapa{S1-E5, S1-E6}
+Datele de test sunt în \texttt{teste/date-test.json}, iar \texttt{teste/run-tests.js} le verifică automat (comanda \texttt{node teste/run-tests.js}). Cele 25 de verificări au reușit în totalitate.
+
+\begin{table}[h]\centering
+\begin{tabular}{p{4.6cm}p{6.4cm}c}\toprule
+Scenariul & Verificarea & Rezultat\\\midrule
+Puzzle ușor, mediu, greu (câte 2) & soluție găsită egală cu cea așteptată; soluție unică & reușit\\
+Grilă deja rezolvată & solverul întoarce aceeași grilă; soluție unică & reușit\\
+Grilă fără soluție & niciun rezultat; număr de soluții 0 & reușit\\
+Grilă goală & mai multe soluții (numărătoare ajunge la 2) & reușit\\
+Generator, trei niveluri & soluție unică; cifrele date coincid cu soluția; solverul regăsește soluția & reușit\\\bottomrule
+\end{tabular}
+\caption{Rezultatele testelor automate (25 din 25).}
+\end{table}
+
+\subsection{Timpi de execuție}
+Timpii au fost măsurați cu \texttt{teste/benchmark.js}, pe 30 de grile pentru fiecare nivel, în Node.js, pe <\dots procesor, memorie>. Valorile sunt în milisecunde.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+Nivel & Generare (medie) & Generare (maxim) & Rezolvare (medie) & Rezolvare (maxim)\\\midrule
+Ușor (42 indicii) & 2,0 & 13,1 & 0,0 & 0,2\\
+Mediu (34 indicii) & 0,6 & 0,8 & 0,0 & 0,1\\
+Greu (27 indicii) & 1,8 & 4,2 & 0,1 & 0,6\\\bottomrule
+\end{tabular}
+\caption{Timpii de generare și rezolvare.}
+\end{table}
+
+Toți timpii sunt mult sub o secundă, deci cerința CN1 este îndeplinită. Limitele evaluării: dificultatea este determinată doar de numărul de indicii, iar la 27 de indicii grilele nu sunt neapărat mai greu de rezolvat pentru un om; solverul a fost testat pe un număr mic de grile fixe, plus cele generate la fiecare rulare.
 
 \section{Concluzii și continuare}
-Ce s-a realizat și ce urmează în etapele următoare.
+\etapa{S1-E7}
+Până la această etapă au fost realizate solverul cu verificarea unicității, generatorul pe trei niveluri, interfața web și testele automate, toate legate printr-un nucleu comun. Ce rămâne de făcut: estimarea dificultății după tehnicile necesare rezolvării, comparația cu o implementare DLX, salvarea progresului jocului și completarea concluziilor finale.
 
 \begin{thebibliography}{9}
-\bibitem{sudoku} Sursă bibliografică de completat.
+\bibitem{knuth} D. E. Knuth, \emph{Dancing Links}, în \emph{Millennial Perspectives in Computer Science}, Palgrave, 2000, pp. 187--214.
+\bibitem{felgenhauer} B. Felgenhauer, F. Jarvis, \emph{Mathematics of Sudoku I}, Mathematical Spectrum 39(1), 2006, pp. 15--22.
+\bibitem{yato} T. Yato, T. Seta, \emph{Complexity and completeness of finding another solution and its application to puzzles}, IEICE Trans. Fundamentals E86-A(5), 2003, pp. 1052--1060.
+\bibitem{mcguire} G. McGuire, B. Tugemann, G. Civario, \emph{There is no 16-clue Sudoku: solving the Sudoku minimum number of clues problem via hitting set enumeration}, Experimental Mathematics 23(2), 2014, pp. 190--217.
+\bibitem{russell} S. Russell, P. Norvig, \emph{Artificial Intelligence: A Modern Approach}, ediția a 4-a, Pearson, 2020.
+\bibitem{norvig} P. Norvig, \emph{Solving Every Sudoku Puzzle}, \url{https://norvig.com/sudoku.html}.
 \end{thebibliography}
+
+\appendix
+\section{Activitatea pe etape}
+Pentru fiecare etapă: eticheta din depozit și ce s-a realizat. Data predării este cea din Campus Virtual.
+
+\medskip
+\begin{tabular}{lp{12cm}}\toprule
+Eticheta & Ce s-a realizat\\\midrule
+S1-E1 & Configurarea depozitului și a caietului, definirea temei și a obiectivelor.\\
+S1-E2 & Documentarea algoritmilor de rezolvare și generare, bibliografie, plan de lucru.\\
+S1-E3 & Analiza cerințelor, alegerea tehnologiilor, proiectarea arhitecturii și a structurilor de date.\\
+S1-E4 & Solver cu verificarea unicității, generator pe trei niveluri și mini site Sudoku (joc, verificare, indicii).\\
+S1-E5 & Nucleu comun pentru site și teste, date de test, teste automate (25 din 25 reușite), măsurarea timpilor, extinderea caietului.\\
+S1-E6 & \\
+S1-E7 & \\\bottomrule
+\end{tabular}
 \end{document}
