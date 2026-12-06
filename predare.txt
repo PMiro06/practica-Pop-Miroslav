@@ -1,0 +1,7 @@
+1. Link către eticheta S1-E5: https://github.com/NUME-UTILIZATOR/NUME-DEPOZIT/releases/tag/S1-E5
+
+2. Ce am realizat în ultimele două săptămâni: am integrat solverul și generatorul într-un nucleu comun (site/sudoku-core.js), folosit atât de interfața web, cât și de teste; am creat un mini site Sudoku (generare cu soluție unică, trei niveluri de dificultate, rezolvare prin backtracking, verificare și indicii); am adăugat date de test (teste/date-test.json) și un script de testare cu 25 de verificări, toate reușite; am pregătit structura caietului.
+
+3. Ce urmează până la etapa următoare: [completează].
+
+4. De ce ajutor am nevoie: [completează sau: momentan nu e cazul].

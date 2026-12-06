@@ -1,0 +1,40 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[romanian]{babel}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\title{Rezolvarea și generarea automată a jocurilor de tip Sudoku}
+\author{NUME PRENUME \\ Informatică, anul 2, UTCN Baia Mare}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Introducere}
+Scopul proiectului și motivația alegerii temei. Regulile jocului Sudoku.
+
+\section{Reprezentarea problemei}
+Grila ca vector de 81 de valori (0 = celulă goală) și verificarea restricțiilor pe rând, coloană și bloc $3\times3$.
+
+\section{Algoritmi}
+\subsection{Solver}
+Backtracking cu euristica celulei cu cele mai puține variante (MRV).
+\subsection{Generator}
+Completarea unei grile prin backtracking randomizat, apoi eliminarea de celule cu verificarea soluției unice.
+
+\section{Implementare}
+Structura depozitului (\texttt{site/}, \texttt{teste/}, \texttt{caiet/}), nucleul \texttt{sudoku-core.js} și interfața web.
+
+\section{Date de test și rezultate}
+Descrierea fișierului \texttt{teste/date-test.json}: puzzle-uri ușoare, medii și grele, grilă deja rezolvată, grilă fără soluție, grilă goală. Rezultatele rulării \texttt{node teste/run-tests.js}.
+
+\section{Concluzii și continuare}
+Ce s-a realizat și ce urmează în etapele următoare.
+
+\begin{thebibliography}{9}
+\bibitem{sudoku} Sursă bibliografică de completat.
+\end{thebibliography}
+\end{document}
